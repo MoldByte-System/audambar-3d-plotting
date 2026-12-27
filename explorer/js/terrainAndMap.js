@@ -17,6 +17,7 @@ import {
   createWaterNormalTexture,
 } from "./textures.js";
 import { OSM_ROADS } from "./osmRoads.js";
+import { createWaterShaderMaterial } from "./effects.js";
 
 function latLngToTile(lat, lng, z) {
   const n = 2 ** z;
@@ -197,25 +198,13 @@ export function buildTerrainAndRoads(scene) {
     group.add(hill);
   }
 
-  // Exact real-world OSM Mula River flowing behind Shri Datta Mandir & under Time Square Bridge
-  const waterNormal = createWaterNormalTexture();
-  waterNormal.repeat.set(3, 22);
+  // Exact real-world OSM Mula River with custom GLSL Water Shader (ripples, Fresnel, moon/sun glint)
   const riverPtsRaw = OSM_ROADS.mulaRiver[0] || [];
   const riverPoints = riverPtsRaw.map(([x, z]) => ({ x, z }));
   const { geo: riverGeo } = buildRibbonGeometry(riverPoints, DIMENSIONS.riverWidth, 0.16, 1, 80);
-  const riverMat = new THREE.MeshStandardMaterial({
-    color: 0x0b3556,
-    emissive: 0x071f36,
-    emissiveIntensity: 0.45,
-    roughness: 0.16,
-    metalness: 0.65,
-    normalMap: waterNormal,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    side: THREE.DoubleSide,
-  });
-  const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+  const waterShader = createWaterShaderMaterial();
+  const riverMesh = new THREE.Mesh(riverGeo, waterShader.material);
   riverMesh.renderOrder = 5;
-  riverMesh.receiveShadow = true;
   group.add(riverMesh);
 
   // Subtle green river embankment borders
@@ -371,8 +360,6 @@ export function buildTerrainAndRoads(scene) {
     satMaterials,
     baseGroundMat,
     hillMat,
-    riverMat,
-    waterNormal,
     concreteRoadMat,
     blackRoadMat,
     roadGlowMat,
@@ -381,12 +368,8 @@ export function buildTerrainAndRoads(scene) {
     setSatelliteVisible(visible) {
       satelliteGroup.visible = visible;
     },
-    update(dt, t) {
-      waterNormal.offset.x += dt * 0.035;
-      waterNormal.offset.y += dt * 0.018;
-      riverMat.emissiveIntensity = riverMat.userData.baseEmissive
-        ? riverMat.userData.baseEmissive + Math.sin(t * 1.4) * 0.08
-        : 0.72;
+    update(_dt, t) {
+      waterShader.update(t);
     },
     applyMode(mode) {
       const cfg = {
@@ -394,9 +377,6 @@ export function buildTerrainAndRoads(scene) {
           satColor: 0x4b5e80,
           baseColor: 0x101826,
           hillColor: 0x162430,
-          riverColor: 0x0f4d7a,
-          riverEmissive: 0x155e8a,
-          riverEmInt: 0.78,
           roadGlowOp: 0.78,
           concreteRough: 0.42,
           blackRoadColor: 0x4a5260,
@@ -405,9 +385,6 @@ export function buildTerrainAndRoads(scene) {
           satColor: 0xc8a48c,
           baseColor: 0x453a30,
           hillColor: 0x3d3632,
-          riverColor: 0x5c4c52,
-          riverEmissive: 0x8a4722,
-          riverEmInt: 0.35,
           roadGlowOp: 0.28,
           concreteRough: 0.55,
           blackRoadColor: 0x777378,
@@ -416,9 +393,6 @@ export function buildTerrainAndRoads(scene) {
           satColor: 0xffffff,
           baseColor: 0x4c6b45,
           hillColor: 0x496649,
-          riverColor: 0x1c75a8,
-          riverEmissive: 0x0d3d5a,
-          riverEmInt: 0.16,
           roadGlowOp: 0.0,
           concreteRough: 0.72,
           blackRoadColor: 0xffffff,
@@ -427,9 +401,6 @@ export function buildTerrainAndRoads(scene) {
           satColor: 0xb7b8cc,
           baseColor: 0x354346,
           hillColor: 0x3b4a56,
-          riverColor: 0x2c5c80,
-          riverEmissive: 0x2a4566,
-          riverEmInt: 0.26,
           roadGlowOp: 0.2,
           concreteRough: 0.62,
           blackRoadColor: 0x9fa4b2,
@@ -439,10 +410,7 @@ export function buildTerrainAndRoads(scene) {
       baseGroundMat.color.setHex(cfg.baseColor);
       padMat.color.setHex(mode === "night" ? 0x16261d : mode === "sunset" ? 0x3a422c : mode === "dawn" ? 0x2e3e33 : 0x3b603d);
       hillMat.color.setHex(cfg.hillColor);
-      riverMat.color.setHex(cfg.riverColor);
-      riverMat.emissive.setHex(cfg.riverEmissive);
-      riverMat.userData.baseEmissive = cfg.riverEmInt;
-      riverMat.emissiveIntensity = cfg.riverEmInt;
+      waterShader.applyMode(mode);
       roadGlowMat.opacity = cfg.roadGlowOp;
       secondaryGlowMat.opacity = cfg.roadGlowOp * 0.65;
       concreteRoadMat.roughness = cfg.concreteRough;

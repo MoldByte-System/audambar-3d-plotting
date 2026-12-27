@@ -15,6 +15,11 @@ import { createLightingSystem } from "./lighting.js";
 import { buildPlotsSystem } from "./plotBuilder.js";
 import { buildSurroundings } from "./surroundings.js";
 import { buildTerrainAndRoads } from "./terrainAndMap.js";
+import {
+  createAmbientParticles,
+  createMainRoadInstancing,
+  createPostProcessing,
+} from "./effects.js";
 
 const CAMERA_PRESETS = {
   hero: { pos: [-165, 118, -325], target: [8, 4, -20] },
@@ -101,6 +106,9 @@ async function init() {
   const plotsSys = buildPlotsSystem(scene, plots);
   const amenities = buildAmenities(scene);
   const surroundings = buildSurroundings(scene, terrain.thakarCurve, terrain.mhalungeCurve);
+  const mainRoadInst = createMainRoadInstancing(scene, terrain.thakarCurve, terrain.mhalungeCurve);
+  const particles = createAmbientParticles(scene);
+  const postFx = createPostProcessing(renderer, scene, camera);
   const labels = createLabelsController(
     document.getElementById("labels-layer"),
     amenities.wellPos,
@@ -115,6 +123,9 @@ async function init() {
     plotsSys.applyMode(mode);
     amenities.applyMode(mode);
     surroundings.applyMode(mode);
+    mainRoadInst.applyMode(mode);
+    particles.applyMode(mode);
+    postFx.applyMode(mode);
     document.querySelectorAll(".mode-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.mode === mode);
     });
@@ -315,6 +326,7 @@ async function init() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    postFx.resize(window.innerWidth, window.innerHeight);
   });
 
   // Animation loop
@@ -340,7 +352,8 @@ async function init() {
     terrain.update(dt, elapsed);
     amenities.update(dt, elapsed);
     surroundings.update(dt, elapsed);
-    renderer.render(scene, camera);
+    particles.update(dt, elapsed);
+    postFx.render();
 
     labels.update(camera, controls, window.innerWidth, window.innerHeight);
 

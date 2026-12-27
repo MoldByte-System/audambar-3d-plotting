@@ -10,16 +10,18 @@ from backend.config import get_settings
 
 settings = get_settings()
 
+db_url = settings.normalized_database_url
+
 # Ensure parent folder exists when using a local SQLite file
-if settings.database_url.startswith("sqlite:///"):
-    db_file = settings.database_url.replace("sqlite:///", "", 1)
+if db_url.startswith("sqlite:///"):
+    db_file = db_url.replace("sqlite:///", "", 1)
     if db_file and db_file != ":memory:":
         Path(db_file).parent.mkdir(parents=True, exist_ok=True)
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
 
 engine = create_engine(
-    settings.database_url,
+    db_url,
     connect_args=connect_args,
     pool_pre_ping=True,
     future=True,

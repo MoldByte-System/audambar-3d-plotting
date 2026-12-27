@@ -60,6 +60,22 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
+## Free Cloud Hosting (Render.com + Neon Free PostgreSQL)
+
+A one-click Blueprint is included in `render.yaml` for hosting **both** sites free with automatic HTTPS, WebSockets, and auto-deploy on `git push`:
+
+1. Create a free-forever PostgreSQL database at **Neon.tech** (or **Supabase**) and copy its `postgresql://...` connection string.
+2. Sign in to **Render.com** with GitHub → **New → Blueprint** → select `MoldByte-System/audambar-3d-plotting`.
+3. When prompted during setup, enter:
+   - `DATABASE_URL` → your Neon/Supabase PostgreSQL URL (automatically converted to `postgresql+psycopg://`).
+   - `ADMIN_PASSWORD` → choose a strong password for the Admin Portal.
+4. Click **Apply**. Render deploys both live HTTPS URLs:
+   - `https://audambar-explorer-api.onrender.com` (3D Plot Explorer + API + WebSockets)
+   - `https://audambar-admin-portal.onrender.com` (Standalone Admin Portal)
+   *(If Render assigns a slightly different suffix to either hostname, update `ADMIN_PORTAL_URL` / `PUBLIC_API_URL` in the dashboard to match.)*
+
+> **Note:** Render's free tier spins down after ~15 minutes of inactivity and wakes in ~30 seconds on the next visit. To keep it permanently awake (optional), ping `/api/health` on a free uptime monitor.
+
 ## Verification & Quality Checks
 
 ```bash

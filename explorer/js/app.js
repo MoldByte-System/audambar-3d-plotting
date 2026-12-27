@@ -358,10 +358,14 @@ async function init() {
     }
   });
 
-  // Dynamically point Admin link at current hostname:8001
+  // Point Admin link at configured cloud Admin Portal URL (fallback to :8001 on localhost)
   const adminLink = document.getElementById("admin-link");
-  if (adminLink && window.location.hostname !== "localhost") {
-    adminLink.href = `${window.location.protocol}//${window.location.hostname}:8001`;
+  if (adminLink) {
+    if (meta.admin_portal_url) {
+      adminLink.href = meta.admin_portal_url;
+    } else if (window.location.hostname !== "localhost") {
+      adminLink.href = `${window.location.protocol}//${window.location.hostname}:8001`;
+    }
   }
 
   // Real-time WebSocket sync from Admin Portal

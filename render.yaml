@@ -1,0 +1,42 @@
+# One-click FREE hosting Blueprint for Render.com
+# Pair with a free-forever PostgreSQL URL from Neon.tech (or Supabase) as DATABASE_URL
+# so sold/available plot data persists permanently without expiring.
+services:
+  - type: web
+    name: audambar-explorer-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Paste free Neon/Supabase PostgreSQL URL (or leave blank for ephemeral SQLite testing)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false # Set a strong Admin password during Blueprint setup
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.onrender\.com
+      - key: ADMIN_PORTAL_URL
+        value: https://audambar-admin-portal.onrender.com
+      - key: CONTACT_PHONE
+        value: "+917219331137"
+      - key: WHATSAPP_NUMBER
+        value: "917219331137"
+
+  - type: web
+    name: audambar-admin-portal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerCommand: sh -c "uvicorn backend.admin_app:app --host 0.0.0.0 --port ${PORT:-10000}"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PUBLIC_API_URL
+        value: https://audambar-explorer-api.onrender.com

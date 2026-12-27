@@ -38,6 +38,7 @@ def get_project_meta() -> dict:
     settings = get_settings()
     return {
         **PROJECT_META,
+        "admin_portal_url": settings.normalized_admin_portal_url,
         "contact": {
             "phone": settings.contact_phone,
             "phone_display": "+91 72193 31137",

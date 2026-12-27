@@ -22,11 +22,15 @@ def create_admin_app() -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"status": "ok", "service": "admin-portal", "api_url": settings.public_api_url}
+        return {
+            "status": "ok",
+            "service": "admin-portal",
+            "api_url": settings.normalized_public_api_url,
+        }
 
     @app.get("/config.js", include_in_schema=False)
     def runtime_config() -> Response:
-        api_base = settings.public_api_url.rstrip("/")
+        api_base = settings.normalized_public_api_url
         js = (
             f"window.AUDAMBAR_CONFIG = {{\n"
             f'  API_BASE: "{api_base}",\n'

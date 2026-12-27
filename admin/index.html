@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AUDAMBAR · Admin Portal — Survey No. 77</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1629'/%3E%3Cpath d='M16 50V30a16 16 0 0 1 32 0v20' fill='none' stroke='%23f6cf7f' stroke-width='4'/%3E%3Ccircle cx='32' cy='22' r='4' fill='%23f6cf7f'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/admin.css" />
+    <script src="/config.js"></script>
+  </head>
+  <body>
+    <!-- Login View -->
+    <main id="login-view" class="login-shell">
+      <div class="login-card">
+        <div class="brand-crest">
+          <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+            <path d="M12 52V28a20 20 0 0 1 40 0v24" fill="none" stroke="currentColor" stroke-width="2.6" />
+            <path d="M32 48V24m0 14c-6 0-10-4-12-9m12 5c6 0 10-4 12-9" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+            <circle cx="32" cy="18" r="3" fill="currentColor" />
+          </svg>
+        </div>
+        <h1>AUDAMBAR</h1>
+        <p class="subtitle">Plot Management Admin Portal · Survey No. 77</p>
+
+        <form id="login-form">
+          <label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" placeholder="admin" required />
+
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="Enter admin password" required />
+
+          <p id="login-error" class="error-msg hidden"></p>
+          <button type="submit" id="login-btn" class="btn-gold full">Sign In to Admin</button>
+        </form>
+
+        <p class="login-foot">
+          Separate management portal syncing live with the 3D Explorer.<br />
+          Credentials are configured via <code>.env</code> (<code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code>).
+        </p>
+      </div>
+    </main>
+
+    <!-- Dashboard View -->
+    <div id="app-view" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="logo-text">AUDAMBAR</span>
+          <span class="badge-admin">ADMIN PORTAL</span>
+          <span id="live-pill" class="live-pill">● Live Sync</span>
+        </div>
+        <div class="topbar-right">
+          <a id="explorer-link" href="http://localhost:8000/" target="_blank" rel="noopener noreferrer" class="btn-ghost">
+            Open 3D Explorer ↗
+          </a>
+          <button id="export-csv-btn" class="btn-ghost">Export CSV</button>
+          <span id="user-badge" class="user-badge">admin</span>
+          <button id="logout-btn" class="btn-danger-ghost">Logout</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- KPI Cards -->
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Plots</span>
+            <strong id="kpi-total">84</strong>
+            <small>17,484 sq.m Net Area</small>
+          </div>
+          <div class="kpi-card kpi-available">
+            <span class="kpi-label">Available</span>
+            <strong id="kpi-available">--</strong>
+            <small id="kpi-available-area">-- sq.m</small>
+          </div>
+          <div class="kpi-card kpi-sold">
+            <span class="kpi-label">Sold (Red in 3D)</span>
+            <strong id="kpi-sold">--</strong>
+            <small id="kpi-sold-area">-- sq.m</small>
+          </div>
+          <div class="kpi-card kpi-hold">
+            <span class="kpi-label">On Hold</span>
+            <strong id="kpi-hold">--</strong>
+            <small id="kpi-hold-area">-- sq.m</small>
+          </div>
+        </section>
+
+        <!-- View Tabs -->
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-view="plots">Plots Table &amp; Strip Map</button>
+          <button class="tab-btn" data-view="audit">Audit Log</button>
+        </div>
+
+        <!-- Plots Workspace -->
+        <section id="view-plots" class="workspace-grid">
+          <!-- Interactive Survey Strip Mini-Map -->
+          <div class="panel strip-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Survey No. 77 Strip</h2>
+                <p class="muted">18m Black Rd (Top) → Mula River (Bottom)</p>
+              </div>
+              <div class="legend-mini">
+                <span class="lg sold">Sold</span>
+                <span class="lg avail">Avail</span>
+                <span class="lg hold">Hold</span>
+              </div>
+            </div>
+            <div class="strip-headers">
+              <span>West (84–43)</span>
+              <span>20 ft Rd</span>
+              <span>East (01–42)</span>
+            </div>
+            <div id="strip-grid" class="strip-grid"></div>
+          </div>
+
+          <!-- Filterable Table & Bulk Controls -->
+          <div class="panel table-panel">
+            <div class="toolbar">
+              <input id="search-input" type="search" placeholder="Search plot #, buyer, phone, notes…" />
+              <select id="status-filter">
+                <option value="">All Statuses</option>
+                <option value="available">Available</option>
+                <option value="sold">Sold</option>
+                <option value="on_hold">On Hold</option>
+              </select>
+              <select id="side-filter">
+                <option value="">All Sides</option>
+                <option value="east">East (01–42)</option>
+                <option value="west">West (43–84)</option>
+              </select>
+            </div>
+
+            <div id="bulk-bar" class="bulk-bar hidden">
+              <span id="bulk-count">0 selected</span>
+              <div class="bulk-actions">
+                <button class="btn-sm sold" data-bulk="sold">Mark Sold</button>
+                <button class="btn-sm avail" data-bulk="available">Mark Available</button>
+                <button class="btn-sm hold" data-bulk="on_hold">Mark Hold</button>
+                <button id="bulk-rate-btn" class="btn-sm ghost">Set Rate</button>
+                <button id="bulk-clear-btn" class="btn-sm ghost">Clear</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><input type="checkbox" id="select-all" aria-label="Select all visible plots" /></th>
+                    <th>Plot</th>
+                    <th>Side</th>
+                    <th>Net (m² / R)</th>
+                    <th>Status</th>
+                    <th>Rate (₹/sqft)</th>
+                    <th>Buyer</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="plots-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Audit Log View -->
+        <section id="view-audit" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <h2>Change Audit Log</h2>
+              <p class="muted">Every status, rate, and buyer update recorded with actor and timestamp.</p>
+            </div>
+            <button id="refresh-audit-btn" class="btn-ghost">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Actor</th>
+                  <th>Plot</th>
+                  <th>Action</th>
+                  <th>Old</th>
+                  <th>New</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Edit Plot Modal -->
+    <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="edit-backdrop"></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="kicker">EDIT PLOT DETAILS</span>
+            <h3 id="edit-title">Plot #--</h3>
+          </div>
+          <button id="edit-close" class="close-btn">×</button>
+        </div>
+        <p id="edit-meta" class="muted"></p>
+
+        <form id="edit-form">
+          <label for="edit-status">Status</label>
+          <select id="edit-status">
+            <option value="available">Available</option>
+            <option value="sold">Sold (Red in 3D Explorer)</option>
+            <option value="on_hold">On Hold (Amber in 3D Explorer)</option>
+          </select>
+
+          <label for="edit-rate">Rate (₹ per sq.ft)</label>
+          <input id="edit-rate" type="number" min="500" max="50000" step="50" required />
+
+          <label for="edit-buyer-name">Buyer Name</label>
+          <input id="edit-buyer-name" type="text" maxlength="120" placeholder="Optional" />
+
+          <label for="edit-buyer-phone">Buyer Phone</label>
+          <input id="edit-buyer-phone" type="text" maxlength="32" placeholder="Optional" />
+
+          <label for="edit-notes">Internal Notes</label>
+          <textarea id="edit-notes" rows="3" maxlength="1000" placeholder="Token received, agreement date, remarks…"></textarea>
+
+          <div class="modal-footer">
+            <button type="button" id="edit-cancel" class="btn-ghost">Cancel</button>
+            <button type="submit" class="btn-gold">Save &amp; Sync Live</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast-host" class="toast-host"></div>
+    <script src="/js/admin.js"></script>
+  </body>
+</html>

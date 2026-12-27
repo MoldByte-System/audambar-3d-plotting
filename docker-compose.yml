@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: audambar
+      POSTGRES_USER: audambar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme-in-prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U audambar"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  explorer-api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://audambar:${POSTGRES_PASSWORD:-changeme-in-prod}@db:5432/audambar
+      JWT_SECRET: ${JWT_SECRET:-change-this-secret}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Audambar@2026}
+      CORS_ORIGINS: http://localhost:8000,http://localhost:8001
+    ports:
+      - "8000:8000"
+    command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  admin-portal:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - explorer-api
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "8001:8001"
+    command: ["uvicorn", "backend.admin_app:app", "--host", "0.0.0.0", "--port", "8001"]
+
+volumes:
+  pgdata:

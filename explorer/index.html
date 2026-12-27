@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AUDAMBAR · 3D Plot Explorer — Survey No. 77, Mauje Maan, Pune</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1629'/%3E%3Cpath d='M16 50V30a16 16 0 0 1 32 0v20' fill='none' stroke='%23f6cf7f' stroke-width='4'/%3E%3Ccircle cx='32' cy='22' r='4' fill='%23f6cf7f'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/explorer.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- WebGL Canvas Host -->
+    <div id="scene-container" aria-label="Audambar 3D Plot Explorer"></div>
+
+    <!-- Projected HTML Labels (Roads, River, Landmarks, Measurements) -->
+    <div id="labels-layer" aria-hidden="true"></div>
+
+    <!-- Loading Splash -->
+    <div id="loading-overlay">
+      <div class="loader-card">
+        <div class="brand-crest">
+          <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+            <path d="M12 52V28a20 20 0 0 1 40 0v24" fill="none" stroke="currentColor" stroke-width="2.6" />
+            <path d="M32 48V24m0 14c-6 0-10-4-12-9m12 5c6 0 10-4 12-9m-12-2c-4-4-8-6-11-6m11 6c4-4 8-6 11-6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+            <circle cx="32" cy="18" r="3" fill="currentColor" />
+            <circle cx="20" cy="24" r="2.2" fill="currentColor" />
+            <circle cx="44" cy="24" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+        <h1>AUDAMBAR</h1>
+        <p class="tagline">Beyond Land. A Legacy.</p>
+        <p class="loader-sub">Loading Survey No. 77 · Mauje Maan, Pune…</p>
+        <div class="loader-bar"><div id="loader-progress"></div></div>
+      </div>
+    </div>
+
+    <!-- Top-Left Brand + Live Stats HUD -->
+    <header class="hud-brand glass-panel">
+      <div class="brand-row">
+        <div class="brand-mini-icon">
+          <svg viewBox="0 0 40 40" width="28" height="28" aria-hidden="true">
+            <path d="M7 34V18a13 13 0 0 1 26 0v16" fill="none" stroke="currentColor" stroke-width="2.2" />
+            <path d="M20 31V15m0 9c-4 0-6-3-7-6m7 3c4 0 6-3 7-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="20" cy="12" r="2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AUDAMBAR</div>
+          <div class="brand-meta">Survey No. 77 · Mauje Maan, Pune</div>
+        </div>
+        <span id="ws-indicator" class="ws-pill" title="Live sync status">
+          <span class="ws-dot"></span><span id="ws-label">Live</span>
+        </span>
+      </div>
+
+      <div class="stats-strip">
+        <button class="stat-chip chip-available" data-filter="available" title="Highlight available plots">
+          <span class="chip-dot"></span>
+          <span id="stat-available">--</span> Available
+        </button>
+        <button class="stat-chip chip-sold" data-filter="sold" title="Highlight sold plots (Red)">
+          <span class="chip-dot"></span>
+          <span id="stat-sold">--</span> Sold
+        </button>
+        <button class="stat-chip chip-hold" data-filter="on_hold" title="Highlight on-hold plots">
+          <span class="chip-dot"></span>
+          <span id="stat-hold">--</span> Hold
+        </button>
+      </div>
+    </header>
+
+    <!-- Top-Right Controls -->
+    <div class="hud-controls">
+      <div class="lighting-bar glass-panel" role="group" aria-label="Lighting Mode">
+        <button class="mode-btn active" data-mode="night">Night</button>
+        <button class="mode-btn" data-mode="sunset">Sunset</button>
+        <button class="mode-btn" data-mode="day">Day</button>
+        <button class="mode-btn" data-mode="dawn">Dawn</button>
+      </div>
+
+      <div class="action-bar glass-panel">
+        <button id="toggle-labels" class="icon-btn active" title="Toggle road, river & landmark labels">
+          Labels
+        </button>
+        <button id="toggle-satellite" class="icon-btn active" title="Toggle satellite imagery ground layer">
+          Satellite
+        </button>
+        <button id="toggle-drawer" class="icon-btn" title="Location highlights, distances & amenities">
+          Explore Info
+        </button>
+        <a
+          id="gmaps-top-link"
+          class="icon-btn gold-btn"
+          href="https://www.google.com/maps/search/?api=1&query=HPCH%2B98W+Man,+Maharashtra"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open HPCH+98W Man, Maharashtra in Google Maps"
+        >
+          📍 Map Pin
+        </a>
+        <a
+          id="admin-link"
+          class="icon-btn"
+          href="http://localhost:8001"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open standalone Admin Portal"
+        >
+          Admin ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Left Collapsible Info Drawer -->
+    <aside id="info-drawer" class="glass-panel drawer hidden" aria-label="Project Information">
+      <div class="drawer-header">
+        <div>
+          <h2>Project & Location Guide</h2>
+          <p class="muted">HPCH+98W Man, Maharashtra · Survey No. 77</p>
+        </div>
+        <button id="close-drawer" class="close-btn" aria-label="Close panel">×</button>
+      </div>
+
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="highlights">Highlights</button>
+        <button class="drawer-tab" data-tab="distances">Distances</button>
+        <button class="drawer-tab" data-tab="amenities">Amenities</button>
+        <button class="drawer-tab" data-tab="roads">Roads & River</button>
+      </div>
+
+      <div class="drawer-body">
+        <section id="tab-highlights" class="tab-panel active">
+          <div class="price-banner">
+            <span class="label">Indicative Rate Band</span>
+            <strong id="meta-price-band">₹3,300 – ₹4,500 / sq.ft</strong>
+            <small>Total Area: 17,634 sq.m (84 Plots · Net 17,484 sq.m)</small>
+          </div>
+          <a
+            class="gmaps-card"
+            href="https://www.google.com/maps/search/?api=1&query=HPCH%2B98W+Man,+Maharashtra"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div>
+              <strong>Visit Site Location</strong>
+              <span>HPCH+98W Man, Maharashtra (18.5711, 73.7283)</span>
+            </div>
+            <span class="arrow">↗</span>
+          </a>
+          <ul id="highlights-list" class="clean-list"></ul>
+          <div class="contact-box">
+            <div>
+              <small>Direct Sales Inquiry</small>
+              <strong>+91 72193 31137</strong>
+            </div>
+            <div class="contact-btns">
+              <a href="tel:+917219331137" class="btn-call">Call</a>
+              <a
+                href="https://wa.me/917219331137?text=Hi%2C%20I%20am%20interested%20in%20Audambar%20Plot%20project%20(Survey%20No.%2077%2C%20Mauje%20Maan)."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-wa"
+              >WhatsApp</a>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-distances" class="tab-panel">
+          <p class="tiny-note">Distances are owner-provided key landmarks &amp; approximate road distances from Mauje Maan / VTP Monarque.</p>
+          <div id="landmarks-list" class="landmark-cards"></div>
+        </section>
+
+        <section id="tab-amenities" class="tab-panel">
+          <div id="amenities-list" class="amenity-grid"></div>
+        </section>
+
+        <section id="tab-roads" class="tab-panel">
+          <div id="roads-list" class="road-cards"></div>
+          <div class="survey-note">
+            <strong>Survey &amp; Geo-Alignment Note</strong>
+            <p>
+              Road connectivity matches the official satellite map exactly:
+              <strong>Thakar Nagar Rd (18.0 m black road)</strong> feeds the Audambar
+              <strong>20 ft (6.1 m) concrete internal road (~434 m)</strong> and connects east to
+              <strong>Mhalunge–Maan Rd</strong> past <strong>VTP Monarque</strong> and over
+              <strong>Time Square Bridge (Mula River)</strong>. Plot areas match the official Survey No. 77 table down to 0.00 sq.m.
+            </p>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Bottom Camera Presets -->
+    <nav class="camera-bar glass-panel" aria-label="Camera Presets">
+      <button class="preset-btn active" data-preset="hero">Hero Night</button>
+      <button class="preset-btn" data-preset="aerial">Aerial Map</button>
+      <button class="preset-btn" data-preset="vtp">VTP &amp; Region</button>
+      <button class="preset-btn" data-preset="gate">Gate View</button>
+      <button class="preset-btn" data-preset="river">River View</button>
+      <button class="preset-btn" data-preset="temple">Shri Datta Mandir</button>
+      <button class="preset-btn" data-preset="walk">Road Walk</button>
+      <button class="preset-btn" data-preset="top">Top Survey</button>
+    </nav>
+
+    <!-- Bottom-Right Google-Maps-style Zoom / Pan / Compass -->
+    <div class="nav-cluster">
+      <button id="compass-btn" class="nav-btn glass-panel compass-btn" title="Click to reset North">
+        <span id="compass-needle">N</span>
+      </button>
+      <button id="nav-mode-btn" class="nav-btn glass-panel" title="Switch left-drag between Orbit and Map Pan">
+        Orbit
+      </button>
+      <div class="zoom-stack glass-panel">
+        <button id="zoom-in" class="zoom-btn" title="Zoom In">+</button>
+        <button id="zoom-out" class="zoom-btn" title="Zoom Out">−</button>
+      </div>
+      <div id="scale-badge" class="scale-badge glass-panel">Alt: -- m</div>
+    </div>
+
+    <!-- Hover Tooltip (Minimal as requested: Plot #, Size, Available/Sold) -->
+    <div id="plot-tooltip" class="tooltip hidden" role="tooltip">
+      <div class="tooltip-head">
+        <strong id="tt-plot-no">Plot #--</strong>
+        <span id="tt-status" class="status-badge">Available</span>
+      </div>
+      <div id="tt-size" class="tooltip-size">-- sq.m · -- sq.ft</div>
+      <div id="tt-guntha" class="tooltip-sub">-- Guntha · Click for details</div>
+    </div>
+
+    <!-- Plot Details Modal (Click) -->
+    <div id="plot-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">AUDAMBAR · SURVEY NO. 77</div>
+            <h3 id="modal-title">Plot #--</h3>
+          </div>
+          <button id="modal-close" class="close-btn" aria-label="Close plot details">×</button>
+        </div>
+
+        <div class="modal-status-row">
+          <span id="modal-status" class="status-badge large">Available</span>
+          <span id="modal-corner-badge" class="corner-badge hidden">Corner Plot</span>
+          <span id="modal-facing" class="facing-pill">West Facing</span>
+        </div>
+
+        <div class="area-grid">
+          <div class="area-cell">
+            <span class="label">Net Plot Area</span>
+            <strong id="m-net-sqm">-- sq.m</strong>
+            <small id="m-net-sqft">-- sq.ft</small>
+          </div>
+          <div class="area-cell">
+            <span class="label">Guntha (R)</span>
+            <strong id="m-guntha">-- R</strong>
+            <small>Survey Measurement</small>
+          </div>
+          <div class="area-cell">
+            <span class="label">Gross Area</span>
+            <strong id="m-gross-sqm">-- sq.m</strong>
+            <small id="m-gross-sqft">-- sq.ft</small>
+          </div>
+          <div class="area-cell">
+            <span class="label">Road Area Share</span>
+            <strong id="m-road-sqm">-- sq.m</strong>
+            <small id="m-road-sqft">-- sq.ft</small>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <a id="modal-call-btn" href="tel:+917219331137" class="btn-primary-call">
+            📞 Call +91 72193 31137
+          </a>
+          <a
+            id="modal-wa-btn"
+            href="https://wa.me/917219331137"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary-wa"
+          >
+            💬 WhatsApp Inquiry
+          </a>
+        </div>
+        <div class="modal-foot">
+          <span id="modal-side-note">Side: -- · Road: 20 ft (6.1 m) Concrete</span>
+          <button id="modal-fly-btn" class="text-btn">Focus Plot ⌖</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

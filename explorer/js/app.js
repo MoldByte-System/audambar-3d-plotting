@@ -35,8 +35,8 @@ const CAMERA_PRESETS = {
   },
   walk: (() => {
     const p = corridorToXZ(24, 0);
-    const t = corridorToXZ(120, 0);
-    return { pos: [p.x, 2.8, p.z], target: [t.x, 2.6, t.z] };
+    const t = corridorToXZ(SPINE_LENGTH - 10, 0);
+    return { pos: [p.x, 3.2, p.z], target: [t.x, 3.0, t.z] };
   })(),
   top: { pos: [0.5, 620, 0.5], target: [0, 0, 0] },
 };
@@ -86,8 +86,8 @@ async function init() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.screenSpacePanning = false;
-  controls.minDistance = 6;
-  controls.maxDistance = 5800;
+  controls.minDistance = 2.5;
+  controls.maxDistance = 6500;
   controls.maxPolarAngle = Math.PI * 0.492;
   controls.zoomSpeed = 1.2;
   controls.panSpeed = 0.95;

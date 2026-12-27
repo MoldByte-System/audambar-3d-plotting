@@ -116,7 +116,18 @@ async function init() {
   );
   setProgress(95);
 
-  // Apply Night Mode as DEFAULT
+  // Choose default lighting mode based on current India time (IST / Asia/Kolkata)
+  function getInitialIndiaMode() {
+    const hourStr = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "numeric",
+      hour12: false,
+    }).format(new Date());
+    const hour = Number(hourStr) % 24;
+    if (hour >= 5 && hour < 8) return "dawn";
+    if (hour >= 8 && hour < 18) return "day";
+    return "sunset"; // night/evening defaults to sunset
+  }
   function setMode(mode) {
     lighting.applyMode(mode);
     terrain.applyMode(mode);
@@ -130,7 +141,7 @@ async function init() {
       b.classList.toggle("active", b.dataset.mode === mode);
     });
   }
-  setMode("night");
+  setMode(getInitialIndiaMode());
 
   // Smooth camera transition
   let camAnim = null;

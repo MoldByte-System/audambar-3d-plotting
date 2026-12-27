@@ -7,7 +7,7 @@ const MODE_CONFIGS = {
     zenith: 0x050a18,
     horizon: 0x132240,
     fog: 0x0b1528,
-    fogDensity: 0.00048,
+    fogDensity: 0.00018,
     hemiSky: 0x3b5998,
     hemiGround: 0x141b26,
     hemiInt: 0.72,
@@ -17,14 +17,14 @@ const MODE_CONFIGS = {
     exposure: 1.05,
     starsOpacity: 0.9,
     orbColor: 0xf1f5f9,
-    orbPos: [-420, 560, 740],
-    orbScale: 36,
+    orbPos: [-2800, 4200, 3800],
+    orbScale: 120,
   },
   sunset: {
     zenith: 0x1e2c52,
     horizon: 0xe6844b,
     fog: 0x7a5146,
-    fogDensity: 0.00052,
+    fogDensity: 0.00022,
     hemiSky: 0xffb380,
     hemiGround: 0x3b2d26,
     hemiInt: 0.95,
@@ -34,14 +34,14 @@ const MODE_CONFIGS = {
     exposure: 1.0,
     starsOpacity: 0.22,
     orbColor: 0xffcf7d,
-    orbPos: [-1200, 230, 580],
-    orbScale: 58,
+    orbPos: [-4800, 2600, 2400],
+    orbScale: 190,
   },
   day: {
     zenith: 0x2563a8,
     horizon: 0xc8e1f5,
-    fog: 0xbdd6eb,
-    fogDensity: 0.00032,
+    fog: 0xc2d9ed,
+    fogDensity: 0.00008,
     hemiSky: 0xdbeafe,
     hemiGround: 0x6b7c5c,
     hemiInt: 1.25,
@@ -51,14 +51,14 @@ const MODE_CONFIGS = {
     exposure: 0.95,
     starsOpacity: 0.0,
     orbColor: 0xfff7cc,
-    orbPos: [920, 960, -680],
-    orbScale: 48,
+    orbPos: [3200, 5400, -2800],
+    orbScale: 140,
   },
   dawn: {
     zenith: 0x2f3b69,
     horizon: 0xd9a7a7,
     fog: 0x7c748c,
-    fogDensity: 0.00046,
+    fogDensity: 0.00018,
     hemiSky: 0xf4c6c6,
     hemiGround: 0x363e4a,
     hemiInt: 0.9,
@@ -68,8 +68,8 @@ const MODE_CONFIGS = {
     exposure: 1.02,
     starsOpacity: 0.35,
     orbColor: 0xffe4d0,
-    orbPos: [1200, 220, 240],
-    orbScale: 52,
+    orbPos: [4800, 2800, 1200],
+    orbScale: 170,
   },
 };
 
@@ -78,7 +78,7 @@ export function createLightingSystem(scene, renderer) {
     topColor: { value: new THREE.Color(MODE_CONFIGS.night.zenith) },
     bottomColor: { value: new THREE.Color(MODE_CONFIGS.night.horizon) },
   };
-  const skyGeo = new THREE.SphereGeometry(5200, 32, 16);
+  const skyGeo = new THREE.SphereGeometry(8400, 32, 16);
   const skyMat = new THREE.ShaderMaterial({
     uniforms: skyUniforms,
     vertexShader: `
@@ -111,7 +111,7 @@ export function createLightingSystem(scene, renderer) {
   for (let i = 0; i < starCount; i++) {
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.acos(0.12 + Math.random() * 0.88);
-    const r = 4600;
+    const r = 7400;
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = r * Math.cos(phi);
     starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);

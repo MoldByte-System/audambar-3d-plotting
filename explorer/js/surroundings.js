@@ -2,7 +2,7 @@
 // VTP Monarque luxury township + tower crane, Time Square Bridge,
 // KrushnaSeema Villa, IT Park distant skyline, and night traffic light streaks.
 import * as THREE from "three";
-import { CORRIDOR_YAW, corridorToXZ } from "./config.js";
+import { CORRIDOR_YAW, LANDMARK_COORDS, corridorToXZ } from "./config.js";
 import { createBuildingFacadeTexture } from "./textures.js";
 
 function makeApartment(w, d, h, baseColor, accentColor, cols = 4, rows = 5) {
@@ -120,11 +120,11 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
   rcc2.rotation.y = CORRIDOR_YAW;
   group.add(rcc2);
 
-  // Small cluster of colorful residential houses north of Thakar Nagar Rd (leaving clear sightline in front of Audambar Gate!)
+  // Small cluster of colorful residential houses clearly north of real Thakar Nagar Rd (z < -265)
   const northHouses = [
-    { x: -135, z: -268, w: 18, d: 14, h: 11, col: "#e7d2b5", acc: "#8d5836" },
-    { x: -18, z: -282, w: 18, d: 15, h: 12, col: "#efd3c9", acc: "#964f4c" },
-    { x: 46, z: -292, w: 20, d: 16, h: 14, col: "#d5e0d4", acc: "#3f6246" },
+    { x: -155, z: -290, w: 18, d: 14, h: 11, col: "#e7d2b5", acc: "#8d5836" },
+    { x: 18, z: -315, w: 18, d: 15, h: 12, col: "#efd3c9", acc: "#964f4c" },
+    { x: 85, z: -335, w: 20, d: 16, h: 14, col: "#d5e0d4", acc: "#3f6246" },
   ];
   for (const nh of northHouses) {
     const { group: g, sideMat } = makeApartment(nh.w, nh.d, nh.h, nh.col, nh.acc, 4, 3);
@@ -134,9 +134,9 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
     facadeMats.push(sideMat);
   }
 
-  // ── B) VTP MONARQUE LUXURY TOWNSHIP (Major High-Level Landmark NE) ──
+  // ── B) VTP MONARQUE LUXURY TOWNSHIP (shifted cleanly west of Thakar Chowk Maan Rd so road never cuts podium!) ──
   const vtpGroup = new THREE.Group();
-  vtpGroup.position.set(245, 0, -330);
+  vtpGroup.position.set(LANDMARK_COORDS.vtpMonarque.x - 108, 0, LANDMARK_COORDS.vtpMonarque.z);
 
   // Podium base
   const podium = new THREE.Mesh(
@@ -167,7 +167,7 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
     vtpGroup.add(crown);
   }
 
-  // Tall construction tower crane matching the river photo left skyline!
+  // Tall construction tower crane matching the river photo skyline!
   const craneMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.5, roughness: 0.45 });
   const craneMast = new THREE.Mesh(new THREE.BoxGeometry(2.2, 98, 2.2), craneMat);
   craneMast.position.set(28, 54, 4);
@@ -180,33 +180,35 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
   vtpGroup.add(craneMast, craneBoom, avBeacon);
   group.add(vtpGroup);
 
-  // ── C) KRUSHNASEEMA VILLA & TIME SQUARE BRIDGE ──
-  const { group: villa, sideMat: villaMat } = makeApartment(24, 18, 9.5, "#f5ead4", "#8e6a48", 4, 2);
-  villa.position.set(195, 0, 95);
-  villa.rotation.y = 0.25;
-  group.add(villa);
-  facadeMats.push(villaMat);
+  // ── C) VTP BELAIR (SE across Mula River) & EXACT TIME SQUARE BRIDGE ──
+  for (const [ox, oz, h] of [[0, 0, 44], [38, 24, 48], [-32, 30, 40]]) {
+    const { group: bel, sideMat: belMat } = makeApartment(22, 22, h, "#e2e6ed", "#3d5a73", 5, 10);
+    bel.position.set(LANDMARK_COORDS.vtpBelAir.x + ox, 0, LANDMARK_COORDS.vtpBelAir.z + oz);
+    group.add(bel);
+    facadeMats.push(belMat);
+  }
 
-  // Time Square Bridge over Mula River on Mhalunge–Maan Rd
+  // Exact Time Square Bridge (Maan–Mhalunge Connector Bridge over Mula River)
+  // Spans (421.6, -36.8) -> (528.6, 99.3) in OSM ENU coordinates (~173 m span)
   const bridgeGroup = new THREE.Group();
-  bridgeGroup.position.set(330, 0, 248);
-  bridgeGroup.rotation.y = 0.22;
+  bridgeGroup.position.set(LANDMARK_COORDS.timeSquareBridge.x, 0, LANDMARK_COORDS.timeSquareBridge.z);
+  bridgeGroup.rotation.y = Math.atan2(107.0, 136.1); // exact OSM bridge bearing
   const bridgeMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.72 });
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(27, 1.4, 96), bridgeMat);
-  deck.position.y = 1.6;
-  const railL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 96), bridgeMat);
-  railL.position.set(-13.1, 2.9, 0);
-  const railR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 96), bridgeMat);
-  railR.position.set(13.1, 2.9, 0);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(27, 1.4, 178), bridgeMat);
+  deck.position.y = 1.8;
+  const railL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 178), bridgeMat);
+  railL.position.set(-13.1, 3.1, 0);
+  const railR = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 178), bridgeMat);
+  railR.position.set(13.1, 3.1, 0);
   bridgeGroup.add(deck, railL, railR);
-  for (const pz of [-26, 0, 26]) {
+  for (const pz of [-58, -20, 20, 58]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(22, 6, 4.5), bridgeMat);
     pier.position.set(0, -1.6, pz);
     bridgeGroup.add(pier);
   }
   group.add(bridgeGroup);
 
-  // ── D) DISTANT HINJAWADI IT PARK SKYLINE (subtle high-level massing) ──
+  // ── D) DISTANT HINJAWADI IT PARK SKYLINE (exact real-world GPS locations!) ──
   const skylineMat = new THREE.MeshStandardMaterial({
     color: 0x1e293b,
     emissive: 0x1d3557,
@@ -215,12 +217,15 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
     metalness: 0.35,
   });
   const skylineClusters = [
-    { cx: -760, cz: -240, n: 5, maxH: 38 }, // Symbiosis area
-    { cx: -690, cz: -900, n: 6, maxH: 48 }, // Ruby Hall / Phase 1
-    { cx: 320, cz: -1350, n: 9, maxH: 74 }, // Blue Ridge towers
-    { cx: -1420, cz: -1320, n: 10, maxH: 68 }, // Wipro Circle IT Park
-    { cx: -420, cz: -1620, n: 7, maxH: 52 }, // Shivaji Chowk
-    { cx: 1580, cz: -280, n: 6, maxH: 60 }, // Orchid / Balewadi
+    { cx: LANDMARK_COORDS.symbiosisSiib.x, cz: LANDMARK_COORDS.symbiosisSiib.z, n: 4, maxH: 34 },
+    { cx: LANDMARK_COORDS.blueRidge.x, cz: LANDMARK_COORDS.blueRidge.z, n: 10, maxH: 76 },
+    { cx: LANDMARK_COORDS.blissSchool.x, cz: LANDMARK_COORDS.blissSchool.z, n: 4, maxH: 30 },
+    { cx: LANDMARK_COORDS.policeStation.x, cz: LANDMARK_COORDS.policeStation.z, n: 5, maxH: 38 },
+    { cx: LANDMARK_COORDS.rubyHall.x, cz: LANDMARK_COORDS.rubyHall.z, n: 6, maxH: 48 },
+    { cx: LANDMARK_COORDS.shivajiChowk.x, cz: LANDMARK_COORDS.shivajiChowk.z, n: 7, maxH: 52 },
+    { cx: LANDMARK_COORDS.wiproCircle.x, cz: LANDMARK_COORDS.wiproCircle.z, n: 9, maxH: 66 },
+    { cx: LANDMARK_COORDS.dmartHinjawadi.x, cz: LANDMARK_COORDS.dmartHinjawadi.z, n: 5, maxH: 40 },
+    { cx: LANDMARK_COORDS.orchidHotel.x, cz: LANDMARK_COORDS.orchidHotel.z, n: 6, maxH: 58 },
   ];
   skylineClusters.forEach((cl, ci) => {
     for (let i = 0; i < cl.n; i++) {

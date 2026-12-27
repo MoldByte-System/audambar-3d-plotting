@@ -16,6 +16,7 @@ import {
   createGroundFallbackTexture,
   createWaterNormalTexture,
 } from "./textures.js";
+import { OSM_ROADS } from "./osmRoads.js";
 
 function latLngToTile(lat, lng, z) {
   const n = 2 ** z;
@@ -86,13 +87,14 @@ export function buildTerrainAndRoads(scene) {
     roughness: 0.96,
     metalness: 0.02,
   });
-  const baseGround = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), baseGroundMat);
+  const baseGround = new THREE.Mesh(new THREE.PlaneGeometry(11800, 11800), baseGroundMat);
   baseGround.rotation.x = -Math.PI / 2;
-  baseGround.position.y = -0.35;
+  baseGround.position.y = -2.2;
+  baseGround.renderOrder = 0;
   baseGround.receiveShadow = true;
   group.add(baseGround);
 
-  // Real-world GPS Satellite imagery layers (ESRI World Imagery, 3 LOD rings)
+  // Real-world GPS Satellite imagery layers (ESRI World Imagery, 3 LOD rings covering Hinjawadi–Maan–Balewadi)
   const satelliteGroup = new THREE.Group();
   satelliteGroup.name = "SatelliteTiles";
   group.add(satelliteGroup);
@@ -102,9 +104,9 @@ export function buildTerrainAndRoads(scene) {
   loader.setCrossOrigin("anonymous");
 
   const tileLayers = [
-    { z: 14, radius: 2, y: -0.26 }, // ~5.5 km wide regional map
-    { z: 16, radius: 2, y: -0.20 }, // ~1.9 km mid context (VTP Monarque, river, roads)
-    { z: 18, radius: 1, y: -0.14 }, // ~380 m ultra-sharp Audambar footprint
+    { z: 14, radius: 3, y: -1.4, order: 1 }, // ~8 km wide regional map
+    { z: 16, radius: 2, y: -0.8, order: 2 }, // ~2 km mid context
+    { z: 18, radius: 1, y: -0.35, order: 3 }, // ~380 m ultra-sharp Audambar footprint
   ];
 
   for (const layer of tileLayers) {
@@ -127,12 +129,17 @@ export function buildTerrainAndRoads(scene) {
           metalness: 0.02,
           transparent: true,
           opacity: 0,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -layer.order,
+          polygonOffsetUnits: -layer.order,
         });
         satMaterials.push(mat);
 
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.35, h + 0.35), mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.set(cx, layer.y, cz);
+        mesh.renderOrder = layer.order;
         mesh.receiveShadow = true;
         satelliteGroup.add(mesh);
 
@@ -163,12 +170,11 @@ export function buildTerrainAndRoads(scene) {
     flatShading: false,
   });
   const hillSpecs = [
-    { x: 140, z: 820, rx: 580, h: 118, rz: 290, rot: -0.22 },
-    { x: -380, z: 920, rx: 660, h: 142, rz: 320, rot: 0.14 },
-    { x: 740, z: 740, rx: 540, h: 108, rz: 280, rot: -0.32 },
-    { x: -940, z: 820, rx: 560, h: 132, rz: 320, rot: 0.18 },
-    { x: 1260, z: 580, rx: 600, h: 100, rz: 340, rot: -0.36 },
-    { x: -1350, z: 240, rx: 480, h: 92, rz: 460, rot: 0.28 },
+    { x: 180, z: 1120, rx: 620, h: 122, rz: 290, rot: -0.22 },
+    { x: -420, z: 1240, rx: 680, h: 140, rz: 310, rot: 0.14 },
+    { x: 840, z: 980, rx: 560, h: 110, rz: 280, rot: -0.32 },
+    { x: -1180, z: 1120, rx: 580, h: 132, rz: 320, rot: 0.18 },
+    { x: 1420, z: 760, rx: 600, h: 100, rz: 340, rot: -0.36 },
   ];
   for (const hs of hillSpecs) {
     const geo = new THREE.SphereGeometry(1, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
@@ -191,21 +197,12 @@ export function buildTerrainAndRoads(scene) {
     group.add(hill);
   }
 
-  // Mula River curving SW -> NE right below the southern end + under Time Square Bridge
+  // Exact real-world OSM Mula River flowing behind Shri Datta Mandir & under Time Square Bridge
   const waterNormal = createWaterNormalTexture();
-  waterNormal.repeat.set(3, 18);
-  const riverPoints = [
-    { x: -1400, z: 860 },
-    { x: -820, z: 620 },
-    { x: -340, z: 430 },
-    { x: 65, z: 282 },
-    { x: 185, z: 268 },
-    { x: 330, z: 248 }, // Time Square Bridge crossing
-    { x: 620, z: 145 },
-    { x: 1080, z: -20 },
-    { x: 1650, z: -260 },
-  ];
-  const { geo: riverGeo } = buildRibbonGeometry(riverPoints, DIMENSIONS.riverWidth, 0.08, 1, 80);
+  waterNormal.repeat.set(3, 22);
+  const riverPtsRaw = OSM_ROADS.mulaRiver[0] || [];
+  const riverPoints = riverPtsRaw.map(([x, z]) => ({ x, z }));
+  const { geo: riverGeo } = buildRibbonGeometry(riverPoints, DIMENSIONS.riverWidth, 0.16, 1, 80);
   const riverMat = new THREE.MeshStandardMaterial({
     color: 0x0b3556,
     emissive: 0x071f36,
@@ -217,6 +214,7 @@ export function buildTerrainAndRoads(scene) {
     side: THREE.DoubleSide,
   });
   const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+  riverMesh.renderOrder = 5;
   riverMesh.receiveShadow = true;
   group.add(riverMesh);
 
@@ -226,8 +224,10 @@ export function buildTerrainAndRoads(scene) {
     roughness: 0.96,
     side: THREE.DoubleSide,
   });
-  const { geo: bankGeo } = buildRibbonGeometry(riverPoints, DIMENSIONS.riverWidth + 24, 0.01, 1, 80);
-  group.add(new THREE.Mesh(bankGeo, bankMat));
+  const { geo: bankGeo } = buildRibbonGeometry(riverPoints, DIMENSIONS.riverWidth + 24, 0.04, 1, 80);
+  const bankMesh = new THREE.Mesh(bankGeo, bankMat);
+  bankMesh.renderOrder = 4;
+  group.add(bankMesh);
 
   // Audambar Corridor Group (local +Z = Gate->River, +X = West->East)
   // Using one shared rotation.y prevents ANY Euler mismatch on planes/curbs/roads!
@@ -280,72 +280,73 @@ export function buildTerrainAndRoads(scene) {
     corridorGroup.add(curb);
   }
 
-  // Apron connector where internal concrete road meets 18m black road
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(14, 15), concreteRoadMat);
+  // Apron connector extending smoothly from Grand Entrance Gate to exact Thakar Nagar Rd edge
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(12, 28), concreteRoadMat);
   apron.rotation.x = -Math.PI / 2;
-  apron.position.set(0, 0.15, -3.5);
+  apron.position.set(0, 0.15, -9.5);
   corridorGroup.add(apron);
 
-  // 2) Thakar Nagar Road — 18.0 m Black Road (running W->E straight across North gate into Mhalunge–Maan Rd)
-  const thakarPoints = [
-    { x: -1650, z: -155 },
-    { x: -900, z: -182 },
-    { x: -420, z: -195 },
-    { x: GATE_CENTER.x - 90, z: GATE_CENTER.z - 1 },
-    { x: GATE_CENTER.x, z: GATE_CENTER.z - 10 }, // Exact 18m road touching gate
-    { x: 140, z: -245 },
-    { x: 325, z: -268 }, // T-junction into Mhalunge–Maan Rd
-  ];
+  // ── EXACT REAL-WORLD OSM ROAD NETWORK (pixel-aligned to ESRI satellite tiles) ──
   const thakarTex = createAsphaltTexture(true);
-  const { geo: thakarGeo, curve: thakarCurve } = buildRibbonGeometry(
-    thakarPoints,
-    DIMENSIONS.mainRoadWidth,
-    0.11,
-    1,
-    26
-  );
   const blackRoadMat = new THREE.MeshStandardMaterial({
     map: thakarTex,
     roughness: 0.62,
     metalness: 0.12,
     side: THREE.DoubleSide,
   });
-  const thakarMesh = new THREE.Mesh(thakarGeo, blackRoadMat);
-  thakarMesh.receiveShadow = true;
-  group.add(thakarMesh);
+  const roadGlowMat = new THREE.LineBasicMaterial({
+    color: 0xfbbf24,
+    transparent: true,
+    opacity: 0.72,
+  });
+  const secondaryGlowMat = new THREE.LineBasicMaterial({
+    color: 0x60a5fa,
+    transparent: true,
+    opacity: 0.52,
+  });
 
-  // 3) Mhalunge–Maan Road — 24 m Arterial Road (East flank past VTP Monarque over Time Square Bridge)
-  const mhalungePoints = [
-    { x: 350, z: -1450 },
-    { x: 342, z: -920 },
-    { x: 336, z: -540 },
-    { x: 325, z: -268 }, // Meets Thakar Nagar Rd
-    { x: 315, z: -10 },
-    { x: 330, z: 248 }, // Time Square Bridge deck
-    { x: 380, z: 620 },
-    { x: 460, z: 1200 },
-  ];
-  const mhalungeTex = createAsphaltTexture(true);
-  const { geo: mhalungeGeo, curve: mhalungeCurve } = buildRibbonGeometry(
-    mhalungePoints,
-    DIMENSIONS.arterialRoadWidth,
-    0.12,
-    1,
-    28
-  );
-  const mhalungeMesh = new THREE.Mesh(mhalungeGeo, blackRoadMat);
-  mhalungeMesh.receiveShadow = true;
-  group.add(mhalungeMesh);
+  function addOSMRoadGroup(segments, width, y, glowMat = null) {
+    const curves = [];
+    for (const seg of segments) {
+      if (!seg || seg.length < 2) continue;
+      const pts = seg.map(([x, z]) => ({ x, z }));
+      const { geo, curve } = buildRibbonGeometry(pts, width, y, 1, 28);
+      const mesh = new THREE.Mesh(geo, blackRoadMat);
+      mesh.renderOrder = 6;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      if (glowMat) {
+        const linePts = curve
+          .getPoints(Math.max(16, Math.min(80, seg.length * 2)))
+          .map((p) => new THREE.Vector3(p.x, y + 0.25, p.z));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePts), glowMat));
+      }
+      curves.push(curve);
+    }
+    return curves;
+  }
 
-  // Zebra crossing at Audambar Entrance on Thakar Nagar Rd
+  // Primary corridors with warm amber Night guide lines matching Google Maps routes
+  const thakarCurves = addOSMRoadGroup(OSM_ROADS.thakarNagar, DIMENSIONS.mainRoadWidth, 0.34, roadGlowMat);
+  const mhalungeCurves = addOSMRoadGroup(OSM_ROADS.thakarChowkMaan, DIMENSIONS.arterialRoadWidth, 0.36, roadGlowMat);
+  addOSMRoadGroup(OSM_ROADS.joyville, 14.0, 0.31, secondaryGlowMat);
+  addOSMRoadGroup(OSM_ROADS.maanRd, 18.0, 0.33, roadGlowMat);
+  addOSMRoadGroup(OSM_ROADS.mhalungeNande, 18.0, 0.32, secondaryGlowMat);
+  addOSMRoadGroup(OSM_ROADS.rajivGandhi, 20.0, 0.35, secondaryGlowMat);
+  addOSMRoadGroup(OSM_ROADS.blueRidge, 14.0, 0.29, secondaryGlowMat);
+  addOSMRoadGroup(OSM_ROADS.phaseRoads, 15.0, 0.28, null);
+
+  // Pick longest continuous curves for smooth moving traffic streaks
+  const thakarCurve = thakarCurves.sort((a, b) => b.getLength() - a.getLength())[0];
+  const mhalungeCurve = mhalungeCurves.sort((a, b) => b.getLength() - a.getLength())[0];
+
+  // Zebra crossing at Audambar Entrance meeting Thakar Nagar Rd
   const zebraMat = new THREE.MeshBasicMaterial({ color: 0xefefef });
   for (let i = -3; i <= 3; i++) {
     const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 3.6), zebraMat);
     stripe.rotation.x = -Math.PI / 2;
-    stripe.rotation.z = 0.16;
-    const zp = corridorToXZ(-10.5, i * 1.15);
-    stripe.position.set(zp.x, 0.165, zp.z);
-    group.add(stripe);
+    stripe.position.set(i * 1.15, 0.165, -14.5);
+    corridorGroup.add(stripe);
   }
 
   // Exact GPS Corner Survey Beacons (C1..C4)
@@ -363,18 +364,6 @@ export function buildTerrainAndRoads(scene) {
     orb.position.set(pt.x, 2.35, pt.z);
     group.add(pole, orb);
   }
-
-  // Subtle glowing road edge guide lines for Night Mode clarity (Thakar Nagar & Mhalunge–Maan)
-  const roadGlowMat = new THREE.LineBasicMaterial({
-    color: 0xfbbf24,
-    transparent: true,
-    opacity: 0.72,
-  });
-  const thakarLinePts = thakarCurve.getPoints(60).map((p) => new THREE.Vector3(p.x, 0.32, p.z));
-  const mhalungeLinePts = mhalungeCurve.getPoints(60).map((p) => new THREE.Vector3(p.x, 0.32, p.z));
-  const thakarGlow = new THREE.Line(new THREE.BufferGeometry().setFromPoints(thakarLinePts), roadGlowMat);
-  const mhalungeGlow = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mhalungeLinePts), roadGlowMat);
-  group.add(thakarGlow, mhalungeGlow);
 
   return {
     group,
@@ -455,6 +444,7 @@ export function buildTerrainAndRoads(scene) {
       riverMat.userData.baseEmissive = cfg.riverEmInt;
       riverMat.emissiveIntensity = cfg.riverEmInt;
       roadGlowMat.opacity = cfg.roadGlowOp;
+      secondaryGlowMat.opacity = cfg.roadGlowOp * 0.65;
       concreteRoadMat.roughness = cfg.concreteRough;
       blackRoadMat.color.setHex(cfg.blackRoadColor);
     },

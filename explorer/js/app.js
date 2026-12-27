@@ -18,8 +18,8 @@ import { buildTerrainAndRoads } from "./terrainAndMap.js";
 
 const CAMERA_PRESETS = {
   hero: { pos: [-165, 118, -325], target: [8, 4, -20] },
-  aerial: { pos: [-40, 820, -490], target: [10, 0, -25] },
-  vtp: { pos: [650, 445, -960], target: [120, 8, -140] },
+  aerial: { pos: [240, 2600, 120], target: [180, 0, -1100] },
+  vtp: { pos: [760, 480, -1250], target: [260, 12, -320] },
   gate: (() => {
     const p = corridorToXZ(-34, 2.5);
     const t = corridorToXZ(38, 0);
@@ -27,7 +27,7 @@ const CAMERA_PRESETS = {
   })(),
   river: (() => {
     const p = corridorToXZ(SPINE_LENGTH - 36, -6);
-    return { pos: [p.x, 34, p.z], target: [RIVER_CENTER.x + 120, 2, RIVER_CENTER.z + 90] };
+    return { pos: [p.x, 34, p.z], target: [RIVER_CENTER.x + 160, 2, RIVER_CENTER.z + 110] };
   })(),
   temple: {
     pos: [CORNERS_XZ.temple.x - 24, 15, CORNERS_XZ.temple.z - 26],
@@ -64,10 +64,14 @@ async function init() {
   const container = document.getElementById("scene-container");
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 11000);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 2.5, 14000);
   camera.position.set(...CAMERA_PRESETS.hero.pos);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+    logarithmicDepthBuffer: true,
+  });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -83,7 +87,7 @@ async function init() {
   controls.dampingFactor = 0.06;
   controls.screenSpacePanning = false;
   controls.minDistance = 6;
-  controls.maxDistance = 4200;
+  controls.maxDistance = 5800;
   controls.maxPolarAngle = Math.PI * 0.492;
   controls.zoomSpeed = 1.2;
   controls.panSpeed = 0.95;

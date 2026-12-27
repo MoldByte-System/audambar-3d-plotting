@@ -359,3 +359,157 @@ export function createWaterNormalTexture() {
   tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+
+// ── Procedural PBR Height → Normal & Roughness Map Generators ────────────────
+function heightCanvasToNormalTexture(heightCanvas, strength = 2.0, repeatX = 1, repeatY = 1) {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const hCtx = heightCanvas.getContext("2d");
+  const src = hCtx.getImageData(0, 0, w, h).data;
+  const [nc, nCtx] = makeCanvas(w, h);
+  const dst = nCtx.createImageData(w, h);
+
+  const sample = (x, y) => {
+    const wx = ((x % w) + w) % w;
+    const wy = ((y % h) + h) % h;
+    return src[(wy * w + wx) * 4] / 255.0;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (sample(x + 1, y) - sample(x - 1, y)) * strength;
+      const dy = (sample(x, y + 1) - sample(x, y - 1)) * strength;
+      let nx = -dx;
+      let ny = -dy;
+      let nz = 1.0;
+      const len = Math.hypot(nx, ny, nz) || 1.0;
+      nx /= len; ny /= len; nz /= len;
+      const idx = (y * w + x) * 4;
+      dst.data[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      dst.data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      dst.data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      dst.data[idx + 3] = 255;
+    }
+  }
+  nCtx.putImageData(dst, 0, 0);
+  const tex = new THREE.CanvasTexture(nc);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+export function createRoadPBRMaps(isConcrete = true) {
+  const [hc, hCtx] = makeCanvas(256, 256);
+  const [rc, rCtx] = makeCanvas(256, 256);
+  const rng = seededRand(isConcrete ? 313 : 519);
+
+  hCtx.fillStyle = "#808080";
+  hCtx.fillRect(0, 0, 256, 256);
+  rCtx.fillStyle = isConcrete ? "#b8b8b8" : "#969696";
+  rCtx.fillRect(0, 0, 256, 256);
+
+  // Aggregate micro-grit
+  for (let i = 0; i < 4800; i++) {
+    const x = Math.floor(rng() * 256);
+    const y = Math.floor(rng() * 256);
+    const hv = 95 + Math.floor(rng() * 80);
+    hCtx.fillStyle = `rgb(${hv},${hv},${hv})`;
+    hCtx.fillRect(x, y, 2, 2);
+    const rv = (isConcrete ? 150 : 120) + Math.floor(rng() * 75);
+    rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rCtx.fillRect(x, y, 2, 2);
+  }
+
+  if (isConcrete) {
+    // Slab expansion grooves
+    hCtx.fillStyle = "#282828";
+    hCtx.fillRect(0, 64, 256, 3);
+    hCtx.fillRect(0, 192, 256, 3);
+    hCtx.fillRect(128, 0, 2, 256);
+    // Subtle smooth worn wheel paths
+    rCtx.fillStyle = "rgba(110,110,110,0.45)";
+    rCtx.fillRect(48, 0, 46, 256);
+    rCtx.fillRect(162, 0, 46, 256);
+  } else {
+    // Smooth subtle asphalt wheel sheen strips
+    rCtx.fillStyle = "rgba(85,85,85,0.48)";
+    rCtx.fillRect(42, 0, 50, 256);
+    rCtx.fillRect(164, 0, 50, 256);
+  }
+
+  const normalMap = heightCanvasToNormalTexture(hc, isConcrete ? 2.6 : 1.9);
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  return { normalMap, roughnessMap };
+}
+
+export function createStonePBRTextures(baseHex = "#3d3730", mortarHex = "#24201c", cols = 3, rows = 6) {
+  const [ac, aCtx] = makeCanvas(256, 256);
+  const [hc, hCtx] = makeCanvas(256, 256);
+  const [rc, rCtx] = makeCanvas(256, 256);
+  const rng = seededRand(baseHex.charCodeAt(1) * 71 + rows);
+
+  aCtx.fillStyle = mortarHex;
+  aCtx.fillRect(0, 0, 256, 256);
+  hCtx.fillStyle = "#262626";
+  hCtx.fillRect(0, 0, 256, 256);
+  rCtx.fillStyle = "#dcdcdc";
+  rCtx.fillRect(0, 0, 256, 256);
+
+  const cw = 256 / cols;
+  const ch = 256 / rows;
+  const baseColor = new THREE.Color(baseHex);
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * cw + offset + 3;
+      const y = r * ch + 3;
+      const w = cw - 6;
+      const h = ch - 6;
+      const shade = 0.88 + rng() * 0.24;
+      const col = baseColor.clone().multiplyScalar(shade);
+      aCtx.fillStyle = `#${col.getHexString()}`;
+      aCtx.fillRect(x, y, w, h);
+
+      const hv = 165 + Math.floor(rng() * 55);
+      hCtx.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hCtx.fillRect(x, y, w, h);
+
+      const rv = 155 + Math.floor(rng() * 55);
+      rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rCtx.fillRect(x, y, w, h);
+    }
+  }
+  // Fine stone grain
+  for (let i = 0; i < 1800; i++) {
+    const gx = rng() * 256;
+    const gy = rng() * 256;
+    aCtx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)";
+    aCtx.fillRect(gx, gy, 2, 2);
+  }
+
+  const map = new THREE.CanvasTexture(ac);
+  map.wrapS = THREE.RepeatWrapping; map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const normalMap = heightCanvasToNormalTexture(hc, 2.8);
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = THREE.RepeatWrapping; roughnessMap.wrapT = THREE.RepeatWrapping;
+  return { map, normalMap, roughnessMap };
+}
+
+export function createSoftParticleTexture() {
+  const [c, ctx] = makeCanvas(64, 64);
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.28, "rgba(255,235,175,0.85)");
+  g.addColorStop(0.65, "rgba(255,198,92,0.28)");
+  g.addColorStop(1, "rgba(255,180,60,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

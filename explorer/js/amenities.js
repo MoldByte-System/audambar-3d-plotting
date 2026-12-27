@@ -14,6 +14,7 @@ import {
   createDrainGrateTexture,
   createGateSignTexture,
   createJoggingPaverTexture,
+  createStonePBRTextures,
 } from "./textures.js";
 
 export function buildAmenities(scene) {
@@ -36,7 +37,14 @@ export function buildAmenities(scene) {
   gateGroup.position.set(gatePos.x, 0, gatePos.z);
   gateGroup.rotation.y = CORRIDOR_YAW;
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3b352d, roughness: 0.8 });
+  const gateStonePBR = createStonePBRTextures("#403a32", "#221e19", 3, 6);
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: gateStonePBR.map,
+    normalMap: gateStonePBR.normalMap,
+    normalScale: new THREE.Vector2(1.0, 1.0),
+    roughnessMap: gateStonePBR.roughnessMap,
+    roughness: 0.85,
+  });
   const warmStoneMat = new THREE.MeshStandardMaterial({ color: 0xc29e6c, roughness: 0.72 });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xe6b85a,
@@ -116,9 +124,13 @@ export function buildAmenities(scene) {
   templeGroup.position.set(CORNERS_XZ.temple.x, 0, CORNERS_XZ.temple.z);
   templeGroup.rotation.y = CORRIDOR_YAW;
 
+  const sandstonePBR = createStonePBRTextures("#e2b782", "#a88356", 4, 8);
   const sandstoneMat = new THREE.MeshStandardMaterial({
-    color: 0xdfb27c,
-    roughness: 0.62,
+    map: sandstonePBR.map,
+    normalMap: sandstonePBR.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughnessMap: sandstonePBR.roughnessMap,
+    roughness: 0.76,
     metalness: 0.04,
   });
   const plinthMat = new THREE.MeshStandardMaterial({

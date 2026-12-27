@@ -206,6 +206,30 @@ export function buildSurroundings(scene, thakarCurve, mhalungeCurve) {
     pier.position.set(0, -1.6, pz);
     bridgeGroup.add(pier);
   }
+  // Procedural twin arch ribs + warm emissive bridge deck streetlamps over Mula River
+  const archMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.55, roughness: 0.38 });
+  const bridgeLampMat = new THREE.MeshStandardMaterial({
+    color: 0xffe4a8,
+    emissive: 0xffb347,
+    emissiveIntensity: 2.2,
+  });
+  for (const side of [-12.6, 12.6]) {
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side, 2.5, -72),
+      new THREE.Vector3(side, 15.5, -24),
+      new THREE.Vector3(side, 19.5, 0),
+      new THREE.Vector3(side, 15.5, 24),
+      new THREE.Vector3(side, 2.5, 72),
+    ]);
+    bridgeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 0.72, 8, false), archMat));
+    for (const lz of [-54, -27, 0, 27, 54]) {
+      const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 6.2, 6), archMat);
+      lp.position.set(side, 5.6, lz);
+      const lb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), bridgeLampMat);
+      lb.position.set(side, 8.9, lz);
+      bridgeGroup.add(lp, lb);
+    }
+  }
   group.add(bridgeGroup);
 
   // ── D) DISTANT HINJAWADI IT PARK SKYLINE (exact real-world GPS locations!) ──

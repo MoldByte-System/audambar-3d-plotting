@@ -14,7 +14,7 @@ import {
   createAsphaltTexture,
   createConcreteRoadTexture,
   createGroundFallbackTexture,
-  createWaterNormalTexture,
+  createRoadPBRMaps,
 } from "./textures.js";
 import { OSM_ROADS } from "./osmRoads.js";
 import { createWaterShaderMaterial } from "./effects.js";
@@ -239,12 +239,18 @@ export function buildTerrainAndRoads(scene) {
   padMesh.receiveShadow = true;
   corridorGroup.add(padMesh);
 
-  // 1) Audambar Internal Concrete Road: 20 ft (6.1 m) wide x ~434 m long
+  // 1) Audambar Internal Concrete Road: 20 ft (6.1 m) wide x ~434 m long (full PBR normal + roughness)
   const concreteTex = createConcreteRoadTexture();
   concreteTex.repeat.set(1, 36);
+  const concretePBR = createRoadPBRMaps(true);
+  concretePBR.normalMap.repeat.set(1, 36);
+  concretePBR.roughnessMap.repeat.set(1, 36);
   const concreteRoadMat = new THREE.MeshStandardMaterial({
     map: concreteTex,
-    roughness: 0.52,
+    normalMap: concretePBR.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: concretePBR.roughnessMap,
+    roughness: 0.72,
     metalness: 0.1,
   });
   const internalRoad = new THREE.Mesh(
@@ -275,12 +281,16 @@ export function buildTerrainAndRoads(scene) {
   apron.position.set(0, 0.15, -9.5);
   corridorGroup.add(apron);
 
-  // ── EXACT REAL-WORLD OSM ROAD NETWORK (pixel-aligned to ESRI satellite tiles) ──
+  // ── EXACT REAL-WORLD OSM ROAD NETWORK (pixel-aligned to ESRI satellite tiles, PBR asphalt) ──
   const thakarTex = createAsphaltTexture(true);
+  const asphaltPBR = createRoadPBRMaps(false);
   const blackRoadMat = new THREE.MeshStandardMaterial({
     map: thakarTex,
-    roughness: 0.62,
-    metalness: 0.12,
+    normalMap: asphaltPBR.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughnessMap: asphaltPBR.roughnessMap,
+    roughness: 0.78,
+    metalness: 0.14,
     side: THREE.DoubleSide,
   });
   const roadGlowMat = new THREE.LineBasicMaterial({
@@ -318,16 +328,24 @@ export function buildTerrainAndRoads(scene) {
   // Primary corridors with warm amber Night guide lines matching Google Maps routes
   const thakarCurves = addOSMRoadGroup(OSM_ROADS.thakarNagar, DIMENSIONS.mainRoadWidth, 0.34, roadGlowMat);
   const mhalungeCurves = addOSMRoadGroup(OSM_ROADS.thakarChowkMaan, DIMENSIONS.arterialRoadWidth, 0.36, roadGlowMat);
-  addOSMRoadGroup(OSM_ROADS.joyville, 14.0, 0.31, secondaryGlowMat);
-  addOSMRoadGroup(OSM_ROADS.maanRd, 18.0, 0.33, roadGlowMat);
+  const joyvilleCurves = addOSMRoadGroup(OSM_ROADS.joyville, 14.0, 0.31, secondaryGlowMat);
+  const maanCurves = addOSMRoadGroup(OSM_ROADS.maanRd, 18.0, 0.33, roadGlowMat);
   addOSMRoadGroup(OSM_ROADS.mhalungeNande, 18.0, 0.32, secondaryGlowMat);
-  addOSMRoadGroup(OSM_ROADS.rajivGandhi, 20.0, 0.35, secondaryGlowMat);
+  const rajivCurves = addOSMRoadGroup(OSM_ROADS.rajivGandhi, 20.0, 0.35, secondaryGlowMat);
   addOSMRoadGroup(OSM_ROADS.blueRidge, 14.0, 0.29, secondaryGlowMat);
   addOSMRoadGroup(OSM_ROADS.phaseRoads, 15.0, 0.28, null);
 
+  const roadCurvesMap = {
+    thakarNagar: thakarCurves,
+    thakarChowkMaan: mhalungeCurves,
+    joyville: joyvilleCurves,
+    maanRd: maanCurves,
+    rajivGandhi: rajivCurves,
+  };
+
   // Pick longest continuous curves for smooth moving traffic streaks
-  const thakarCurve = thakarCurves.sort((a, b) => b.getLength() - a.getLength())[0];
-  const mhalungeCurve = mhalungeCurves.sort((a, b) => b.getLength() - a.getLength())[0];
+  const thakarCurve = [...thakarCurves].sort((a, b) => b.getLength() - a.getLength())[0];
+  const mhalungeCurve = [...mhalungeCurves].sort((a, b) => b.getLength() - a.getLength())[0];
 
   // Zebra crossing at Audambar Entrance meeting Thakar Nagar Rd
   const zebraMat = new THREE.MeshBasicMaterial({ color: 0xefefef });
@@ -365,6 +383,7 @@ export function buildTerrainAndRoads(scene) {
     roadGlowMat,
     thakarCurve,
     mhalungeCurve,
+    roadCurvesMap,
     setSatelliteVisible(visible) {
       satelliteGroup.visible = visible;
     },

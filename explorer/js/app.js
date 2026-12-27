@@ -72,20 +72,23 @@ async function init() {
   const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 2.5, 14000);
   camera.position.set(...CAMERA_PRESETS.hero.pos);
 
+  const isMobile =
+    window.innerWidth <= 760 || window.matchMedia?.("(pointer: coarse)").matches || false;
+
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !isMobile,
     powerPreference: "high-performance",
     logarithmicDepthBuffer: true,
   });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
 
-  // Google-Maps-style smooth Orbit/Pan/Zoom controls
+  // Google-Maps-style smooth Orbit/Pan/Zoom controls (full touch gestures on phone)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(...CAMERA_PRESETS.hero.target);
   controls.enableDamping = true;
@@ -96,7 +99,11 @@ async function init() {
   controls.maxPolarAngle = Math.PI * 0.492;
   controls.zoomSpeed = 1.2;
   controls.panSpeed = 0.95;
-  controls.zoomToCursor = true;
+  controls.zoomToCursor = !isMobile;
+  controls.touches = {
+    ONE: THREE.TOUCH.ROTATE,
+    TWO: THREE.TOUCH.DOLLY_PAN,
+  };
   controls.update();
 
   // Build world subsystems
@@ -106,9 +113,9 @@ async function init() {
   const plotsSys = buildPlotsSystem(scene, plots);
   const amenities = buildAmenities(scene);
   const surroundings = buildSurroundings(scene, terrain.thakarCurve, terrain.mhalungeCurve);
-  const mainRoadInst = createMainRoadInstancing(scene, terrain.thakarCurve, terrain.mhalungeCurve);
-  const particles = createAmbientParticles(scene);
-  const postFx = createPostProcessing(renderer, scene, camera);
+  const mainRoadInst = createMainRoadInstancing(scene, terrain.roadCurvesMap, isMobile);
+  const particles = createAmbientParticles(scene, isMobile);
+  const postFx = createPostProcessing(renderer, scene, camera, isMobile);
   const labels = createLabelsController(
     document.getElementById("labels-layer"),
     amenities.wellPos,
@@ -159,9 +166,24 @@ async function init() {
     camAnim = null;
   });
 
+  // Mobile collapsible controls menu
+  const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+  const hudControls = document.querySelector(".hud-controls");
+  const closeMobileMenu = () => {
+    hudControls.classList.remove("mobile-open");
+    mobileMenuBtn?.setAttribute("aria-expanded", "false");
+  };
+  mobileMenuBtn?.addEventListener("click", () => {
+    const isOpen = hudControls.classList.toggle("mobile-open");
+    mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
+  });
+
   // UI: Lighting mode buttons
   document.querySelectorAll(".mode-btn").forEach((btn) => {
-    btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    btn.addEventListener("click", () => {
+      setMode(btn.dataset.mode);
+      closeMobileMenu();
+    });
   });
 
   // UI: Camera presets
@@ -172,6 +194,7 @@ async function init() {
       document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       flyTo(preset.pos, preset.target, 1.25);
+      closeMobileMenu();
     });
   });
 
@@ -204,6 +227,7 @@ async function init() {
   document.getElementById("toggle-drawer").addEventListener("click", (e) => {
     drawer.classList.toggle("hidden");
     e.currentTarget.classList.toggle("active", !drawer.classList.contains("hidden"));
+    closeMobileMenu();
   });
   document.getElementById("close-drawer").addEventListener("click", () => {
     drawer.classList.add("hidden");
@@ -231,6 +255,10 @@ async function init() {
         MIDDLE: THREE.MOUSE.DOLLY,
         RIGHT: THREE.MOUSE.ROTATE,
       };
+      controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_ROTATE,
+      };
       navModeBtn.textContent = "Pan";
       navModeBtn.classList.add("active");
     } else {
@@ -238,6 +266,10 @@ async function init() {
         LEFT: THREE.MOUSE.ROTATE,
         MIDDLE: THREE.MOUSE.DOLLY,
         RIGHT: THREE.MOUSE.PAN,
+      };
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
       };
       navModeBtn.textContent = "Orbit";
       navModeBtn.classList.remove("active");
@@ -292,6 +324,8 @@ async function init() {
   }
 
   renderer.domElement.addEventListener("pointermove", (e) => {
+    // Avoid sticky hover tooltip on phones / touch devices
+    if (e.pointerType === "touch") return;
     const plotNo = pickPlot(e.clientX, e.clientY);
     if (plotNo !== null) {
       lastHovered = plotNo;
@@ -312,7 +346,8 @@ async function init() {
 
   renderer.domElement.addEventListener("pointerup", (e) => {
     const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-    if (moved > 6) return;
+    const maxTapMove = e.pointerType === "touch" ? 12 : 6;
+    if (moved > maxTapMove) return;
     const plotNo = pickPlot(e.clientX, e.clientY);
     if (plotNo !== null) {
       const plot = plotsSys.getPlot(plotNo);

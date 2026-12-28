@@ -1,6 +1,6 @@
 // World-anchored projected HTML labels (Roads + Measurements, Mula River,
 // Shri Datta Mandir, Well, VTP Monarque, and major Hinjawadi–Maan landmarks)
-// plus drawer population, tooltip, and click modal (Call/WhatsApp 7219331137).
+// plus drawer population, tooltip, and click modal (Call/WhatsApp 9850335848).
 import * as THREE from "three";
 import { CORNERS_XZ, GATE_CENTER, REGIONAL_PINS, STATUS_COLORS, corridorToXZ } from "./config.js";
 
@@ -324,8 +324,8 @@ export function openPlotModal(plot, contact, onFocus) {
   document.getElementById("modal-side-note").textContent =
     `Side: ${plot.side.toUpperCase()} · Road: 20 ft (6.1 m) Concrete`;
 
-  const phone = contact?.phone || "+917219331137";
-  const waNum = contact?.whatsapp || "917219331137";
+  const phone = contact?.phone || "+919850335848";
+  const waNum = contact?.whatsapp || "919850335848";
   document.getElementById("modal-call-btn").href = `tel:${phone}`;
   const waMsg = encodeURIComponent(
     `Hello, I am interested in Audambar (Survey No. 77, Mauje Maan) Plot #${plot.plot_no} (${plot.net_area_sqm} sq.m / ${plot.guntha} R, currently ${st.label}). Please share details.`

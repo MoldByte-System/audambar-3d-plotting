@@ -41,7 +41,7 @@ def get_project_meta() -> dict:
         "admin_portal_url": settings.normalized_admin_portal_url,
         "contact": {
             "phone": settings.contact_phone,
-            "phone_display": "+91 72193 31137",
+            "phone_display": "+91 98503 35848",
             "whatsapp": settings.whatsapp_number,
         },
     }

@@ -83,7 +83,7 @@ def test_public_endpoints_and_meta(client: TestClient):
     meta = client.get("/api/project-meta").json()
     assert meta["survey_no"] == "77"
     assert meta["plus_code"] == "HPCH+98W Man, Maharashtra"
-    assert meta["contact"]["whatsapp"] == "917219331137"
+    assert meta["contact"]["whatsapp"] == "919850335848"
 
     plots = client.get("/api/plots").json()
     assert len(plots) == 84

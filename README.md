@@ -4,7 +4,7 @@ Interactive, geo-anchored **3D Plot Explorer** and separate **Admin Portal** for
 
 - **Location:** `HPCH+98W Man, Maharashtra` (`18.571058, 73.728303` gate center)
 - **Survey Totals:** 84 plots · Gross `14,408.27 sq.m` + Road `3,075.73 sq.m` = Net `17,484 sq.m` (+ `150 sq.m` 18m road = **`17,634 sq.m`**)
-- **Direct Inquiry:** `+91 72193 31137` (Call & WhatsApp buttons inside every plot detail card)
+- **Direct Inquiry:** `+91 98503 35848` (Call & WhatsApp buttons inside every plot detail card)
 
 ## Architecture
 

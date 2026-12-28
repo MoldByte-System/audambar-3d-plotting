@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     )
     cors_origin_regex: str | None = None
 
-    contact_phone: str = "+917219331137"
-    whatsapp_number: str = "917219331137"
+    contact_phone: str = "+919850335848"
+    whatsapp_number: str = "919850335848"
 
     @property
     def normalized_database_url(self) -> str:

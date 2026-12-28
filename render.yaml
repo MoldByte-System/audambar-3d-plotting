@@ -25,9 +25,9 @@ services:
       - key: ADMIN_PORTAL_URL
         value: https://audambar-admin-portal.onrender.com
       - key: CONTACT_PHONE
-        value: "+917219331137"
+        value: "+919850335848"
       - key: WHATSAPP_NUMBER
-        value: "917219331137"
+        value: "919850335848"
 
   - type: web
     name: audambar-admin-portal

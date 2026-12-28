@@ -108,9 +108,9 @@ export const STATUS_COLORS = {
 };
 
 export const CONTACT = {
-  phone: "+917219331137",
-  phoneDisplay: "+91 72193 31137",
-  whatsapp: "917219331137",
+  phone: "+919850335848",
+  phoneDisplay: "+91 98503 35848",
+  whatsapp: "919850335848",
 };
 
 // Real-world WGS84 GPS coordinates projected onto Three.js ENU meters (exact match to Google Maps / OSM).
